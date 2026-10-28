@@ -7,7 +7,10 @@ import { useSongs } from "../context/SongsContext"
 
 import "./GenreScreen.css"
 
-export default function GenreScreen(){
+export default function GenreScreen({
+  onSelectSong, 
+  onOpenArtist
+}){
 
   const [genres,setGenres] = useState([])
   const [selected,setSelected] = useState(null)
@@ -202,8 +205,19 @@ export default function GenreScreen(){
 
             {grouped[letter].map(song=>(
               <SongCard
-                key={song.id}
-                song={song}
+                key={song.song_id}
+                song={{
+                  id: song.song_id,
+                  title: song.title,
+                  main: song.main,
+                  ft: song.ft,
+                  artists: song.artists,
+                  artist_id: song.artist_id,
+                  image: song.cover_url,
+                  url: song.url
+                }}
+                onSelectSong={onSelectSong}
+                onOpenArtist={onOpenArtist}
               />
             ))}
 

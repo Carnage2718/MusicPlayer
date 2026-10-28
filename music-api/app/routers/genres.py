@@ -38,59 +38,62 @@ def get_genres():
 # SONGS BY GENRE
 # =========================
 
+
 @router.get("/{genre_id}/songs")
 def get_songs_by_genre(genre_id: int):
 
     conn = get_connection()
     cur = conn.cursor()
 
-    cur.execute("""
-        SELECT
-            s.id,
-            s.title,
-            STRING_AGG(
-                CASE WHEN sa.role = 'main' THEN a.name END,
-                ', '
-            ) AS main,
-            STRING_AGG(
-                CASE WHEN sa.role = 'featuring' THEN a.name END,
-                ', '
-            ) AS ft,
-            JSON_AGG(
-                JSON_BUILD_OBJECT(
-                    'id', a.id,
-                    'name', a.name,
-                    'role', sa.role
-                )
-            ) AS artists,
-            s.cover_url,
-            s.stream_url
-        FROM songs s
-        JOIN song_genres sg ON sg.song_id = s.id
-        LEFT JOIN song_artists sa ON s.id = sa.song_id
-        LEFT JOIN artists a ON sa.artist_id = a.id
-        WHERE sg.genre_id = %s
-        GROUP BY s.id
-        ORDER BY LOWER(s.title)
-    """, (genre_id,))
+    try:
+        cur.execute("""
+            SELECT
+                s.id,
+                s.title,
+                STRING_AGG(
+                    CASE WHEN sa.role = 'main' THEN a.name END,
+                    ', '
+                ) AS main,
+                STRING_AGG(
+                    CASE WHEN sa.role = 'featuring' THEN a.name END,
+                    ', '
+                ) AS ft,
+                JSON_AGG(
+                    JSON_BUILD_OBJECT(
+                        'id', a.id,
+                        'name', a.name,
+                        'role', sa.role
+                    )
+                ) AS artists,
+                s.cover_url,
+                s.stream_url
+            FROM songs s
+            JOIN song_genres sg ON sg.song_id = s.id
+            LEFT JOIN song_artists sa ON s.id = sa.song_id
+            LEFT JOIN artists a ON sa.artist_id = a.id
+            WHERE sg.genre_id = %s
+            GROUP BY s.id
+            ORDER BY LOWER(s.title)
+        """, (genre_id,))
 
-    rows = cur.fetchall()
+        rows = cur.fetchall()
 
-    cur.close()
-    conn.close()
+        return [
+            {
+                "song_id": r[0],
+                "title": r[1],
+                "main": r[2],
+                "ft": r[3],
+                "artists": r[4] or [],
+                "cover_url": build_cover_url(r[5]),
+                "url": r[6]
+            }
+            for r in rows
+        ]
 
-    return [
-        {
-            "id": r[0],
-            "title": r[1],
-            "main": r[2],
-            "ft": r[3],
-            "artists": r[4],
-            "image": build_cover_url(r[5]),
-            "url": r[6]
-        }
-        for r in rows
-    ]
+    finally:
+        cur.close()
+        conn.close()
 
 
 # =========================

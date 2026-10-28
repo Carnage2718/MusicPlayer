@@ -3,6 +3,8 @@ import { Music } from "lucide-react"
 import API_BASE, { authfetch }from "../api"
 import AppHeader from "../components/AppHeader"
 import SongCard from "../components/SongCard"
+import ImageActionMenu from "../components/ImageActionMenu"
+
 import SearchPicker from "../components/SearchPicker"
 import "./CreatePlaylistScreen.css"
 
@@ -37,20 +39,34 @@ export default function CreatePlaylistScreen({ onBack, initialSong }) {
 
   const [showSongPicker,setShowSongPicker] = useState(false)
 
+  
+  const handlePlaylistImageSelect = async (file) => {
+    if (!file || !file.type.startsWith("image/")) return
 
-  useEffect(()=>{
-    const handlePaste = (e)=>{
+    try {
+      const cropped = await cropToSquare(file)
+
+      if (!cropped) return
+
+      setCoverFile(cropped)
+      setCoverUrl(URL.createObjectURL(cropped))
+    } catch (error) {
+      console.error("Playlist cover processing failed:", error)
+    }
+  }
+
+  useEffect(() => {
+    const handlePaste = (e) => {
       const items = e.clipboardData?.items
-      if(!items) return
+      if (!items) return
 
-      for(const item of items){
-        if(item.type.startsWith("image/")){
+      for (const item of items) {
+        if (item.type.startsWith("image/")) {
           const file = item.getAsFile()
 
-          cropToSquare(file).then((cropped)=>{
-            setCoverFile(cropped)
-            setCoverUrl(URL.createObjectURL(cropped))
-          })
+          if (file) {
+            handlePlaylistImageSelect(file)
+          }
 
           break
         }
@@ -58,8 +74,11 @@ export default function CreatePlaylistScreen({ onBack, initialSong }) {
     }
 
     window.addEventListener("paste", handlePaste)
-    return ()=> window.removeEventListener("paste", handlePaste)
-  },[])
+
+    return () => {
+      window.removeEventListener("paste", handlePaste)
+    }
+  }, [])
 
   useEffect(()=>{
 
@@ -387,19 +406,27 @@ export default function CreatePlaylistScreen({ onBack, initialSong }) {
               }}
             />
 
-            <div
-              className="create-playlist-cover-wrap"
-              onClick={()=>fileRef.current?.click()}
+            
+            <ImageActionMenu
+              onImageSelect={handlePlaylistImageSelect}
+              className="create-playlist-image-menu"
+              label="プレイリスト画像の選択"
             >
-              {coverUrl ? (
-                <img src={coverUrl}/>
-              ) : (
-                <div className="create-playlist-placeholder">
-                  <Music size={40}/>
-                  Auto cover
-                </div>
-              )}
-            </div>
+              <div className="create-playlist-cover-wrap">
+                {coverUrl ? (
+                  <img
+                    src={coverUrl}
+                    alt="プレイリストカバー"
+                    className="create-playlist-cover"
+                  />
+                ) : (
+                  <div className="create-playlist-placeholder">
+                    <Music size={40} />
+                    <span>Auto cover</span>
+                  </div>
+                )}
+              </div>
+            </ImageActionMenu>
 
             <button
               className="create-playlist-submit-btn desktop-btn"

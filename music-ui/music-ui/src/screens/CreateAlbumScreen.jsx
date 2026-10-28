@@ -4,6 +4,7 @@ import { Music } from "lucide-react"
 import API_BASE from "../api"
 import AppHeader from "../components/AppHeader"
 import SearchPicker from "../components/SearchPicker"
+import ImageActionMenu from "../components/ImageActionMenu"
 
 import "./CreateAlbumScreen.css"
 
@@ -84,21 +85,24 @@ export default function CreateAlbumScreen({ onBack }){
     existingTracks
   ])
 
-  const handleDrop = (e) => {
-    e.preventDefault()
-
-    const file = e.dataTransfer.files?.[0]
+  
+  const handleAlbumImageSelect = (file) => {
     if (!file) return
-
-    if (!file.type.startsWith("image/")) return
 
     setCoverFile(file)
     setSelectedAlbumImage(URL.createObjectURL(file))
   }
 
-  const handleDragOver = (e) => {
+  const handleDrop = (e) => {
     e.preventDefault()
+
+    const file = e.dataTransfer.files?.[0]
+
+    if (file?.type.startsWith("image/")) {
+      handleAlbumImageSelect(file)
+    }
   }
+
 
   const handleKey = (e, list, onSelect, nextRef)=>{
 
@@ -587,26 +591,32 @@ export default function CreateAlbumScreen({ onBack }){
               }}
             />  
 
-            <div 
-              className="create-album-artwork-wrap"
-              onClick={()=>fileRef.current?.click()}
-              onDrop={handleDrop}
-              onDragOver={handleDragOver}
+           <ImageActionMenu
+              onImageSelect={handleAlbumImageSelect}
+              className="create-album-image-menu"
+              label="アルバム画像の選択"
             >
-              {selectedAlbumImage ? (
-                <img 
-                  src={selectedAlbumImage}
-                  className="create-album-artwork"
-                />
-              ) : (
-                <div className="create-album-artwork-placeholder">
-                  <Music 
-                    size={50}
-                    color="#1db954"
+              
+              <div
+                className="create-album-artwork-wrap"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={handleDrop}
+              >
+                {selectedAlbumImage ? (
+                  <img
+                    src={selectedAlbumImage}
+                    alt="Album cover"
+                    className="create-album-artwork"
                   />
+                ) : (
+                  <div className="create-album-artwork-placeholder">
+                    <Music size={36} />
+                    <span>画像を追加</span>
+                  </div>
+                )}
               </div>
-              )}
-            </div>    
+
+            </ImageActionMenu>    
             
                 <button 
                   className="submit-btn desktop-btn" 

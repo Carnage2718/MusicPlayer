@@ -2,6 +2,7 @@ import { useState, useEffect } from "react"
 import API_BASE, {authfetch} from "../api"
 import AppHeader from "../components/AppHeader"
 import SongCard from "../components/SongCard"
+import ImageActionMenu from "../components/ImageActionMenu"
 import SearchPicker from "../components/SearchPicker"
 import "./UploadScreen.css"
 
@@ -89,35 +90,54 @@ function CoverFlow({
   const [animate,setAnimate] = useState(false)
   const [isDragging, setISDragging] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
-  useEffect(()=>{
-    const handlePaste = (e)=>{
+
+  const handleCoverImageSelect = (file) => {
+    if (!file || !file.type.startsWith("image/")) return
+
+    setCoverUrl(null)
+    setAnimate(true)
+
+    setTimeout(() => {
+      setFile(file)
+      setPreview(URL.createObjectURL(file))
+      setAnimate(false)
+    }, 150)
+  }
+
+  useEffect(() => {
+    const handlePaste = (e) => {
       const items = e.clipboardData?.items
-      if(!items) return
+      if (!items) return
 
-      for(let item of items){
-        if(item.type.startsWith("image/")){
-          const file = item.getAsFile()
+      for (const item of items) {
+        if (item.type.startsWith("image/")) {
+          const imageFile = item.getAsFile()
 
-          setFile(file)
-          setPreview(URL.createObjectURL(file))
+          if (imageFile) {
+            handleCoverImageSelect(imageFile)
+          }
+
           break
         }
       }
     }
 
     window.addEventListener("paste", handlePaste)
-    return ()=>window.removeEventListener("paste", handlePaste)
-  },[])
 
-  const handleDrop = (e)=>{
+    return () => {
+      window.removeEventListener("paste", handlePaste)
+    }
+  }, [])
+
+  const handleDrop = (e) => {
     e.preventDefault()
     setIsDragging(false)
 
-    const file = e.dataTransfer.files?.[0]
-    if(!file || !file.type.startsWith("image/")) return
+    const droppedFile = e.dataTransfer.files?.[0]
 
-    setFile(file)
-    setPreview(URL.createObjectURL(file))
+    if (droppedFile?.type.startsWith("image/")) {
+      handleCoverImageSelect(droppedFile)
+    }
   }
 
   const handleDragOver = (e)=>{
@@ -134,21 +154,6 @@ function CoverFlow({
     setIsDragging(false)
   }
 
-  const handleFile = (e)=>{
-    const f = e.target.files[0]
-    if(!f) return
-
-    setCoverUrl(null)
-
-    // 🔥 アニメーションON
-    setAnimate(true)
-
-    setTimeout(()=>{
-      setFile(f)
-      setPreview(URL.createObjectURL(f))
-      setAnimate(false)
-    },150)
-  }
 
   const upload = async()=>{
 
@@ -231,59 +236,66 @@ function CoverFlow({
     }
   }
 
-  return(
+  
+  return (
     <>
-      <div 
-        className={`cover-upload ${isDragging ? "dragging" : ""}`}
-        onDrop={handleDrop}
-        onDragOver={handleDragOver}
-        onDragEnter={handleDragEnter}
-        onDragLeave={handleDragLeave}
+      <ImageActionMenu
+        onImageSelect={handleCoverImageSelect}
+        className="cover-image-action-menu"
+        label="カバー画像の選択"
       >
-        <label>
-
+        <div
+          className={`cover-upload ${isDragging ? "dragging" : ""}`}
+          onDrop={handleDrop}
+          onDragOver={handleDragOver}
+          onDragEnter={handleDragEnter}
+          onDragLeave={handleDragLeave}
+        >
           {selected?.oldCover ? (
-
             <div className="cover-compare">
-              <img src={toFullUrl(selected.oldCover)} className="cover-large"/>
+              <img
+                src={toFullUrl(selected.oldCover)}
+                className="cover-large"
+                alt="現在のカバー"
+              />
+
               <div className="arrow">→</div>
-              <img src={preview} className="cover-large new"/>
+
+              <img
+                src={preview}
+                className="cover-large new"
+                alt="新しいカバー"
+              />
             </div>
-
           ) : preview ? (
-
-            <img src={preview} className="cover-preview"/>
-
+            <img
+              src={preview}
+              className={`cover-preview ${animate ? "fade" : ""}`}
+              alt="カバープレビュー"
+            />
           ) : (
-
-            <div className="cover-upload-placeholder">+ Cover</div>
-
+            <div className="cover-upload-placeholder">
+              + Cover
+            </div>
           )}
-
-          {/* 🔥 これが必要 */}
-          <input 
-            type="file" 
-            accept="image/*" 
-            onChange={handleFile} 
-            hidden
-          />
-
-        </label>
-      </div>      
+        </div>
+      </ImageActionMenu>
 
       {preview && !coverUrl && (
-        <button className="confirm-btn" onClick={upload}>
+        <button
+          className="confirm-btn"
+          onClick={upload}
+          disabled={loading}
+        >
           {loading ? "Uploading..." : "Upload Cover"}
         </button>
       )}
 
       {coverUrl && (
-
         <div className="cover-assign-area">
-
           <button
             className="selected-target-btn"
-            onClick={()=>setPickerOpen(true)}
+            onClick={() => setPickerOpen(true)}
           >
             {selected
               ? `${selected.type}: ${selected.label}`
@@ -291,34 +303,23 @@ function CoverFlow({
           </button>
 
           {selected && (
-
             <div className="cover-assign-footer">
-
               <button
                 className="apply-btn"
                 onClick={assign}
               >
                 Apply
               </button>
-
             </div>
-
           )}
 
           <SearchPicker
             open={pickerOpen}
             type="global"
-
             title="Select Cover Target"
-
             autoClose={true}
-
-            onClose={()=>
-              setPickerOpen(false)
-            }
-
-            onSelect={(item)=>{
-
+            onClose={() => setPickerOpen(false)}
+            onSelect={(item) => {
               const old =
                 item.cover_url ??
                 item.image ??
@@ -326,19 +327,18 @@ function CoverFlow({
                 null
 
               setSelected({
-                id:item.id,
-                type:item.type,
-                label:item.title || item.name,
-                oldCover:old
+                id: item.id,
+                type: item.type,
+                label: item.title || item.name,
+                oldCover: old
               })
             }}
           />
-
         </div>
-
       )}
     </>
   )
+
 }
 
 

@@ -151,6 +151,58 @@
   color:#aaa;
 }
 
+
+/* =========================
+   PLAYLIST IMAGE ACTION MENU
+========================= */
+
+.create-playlist-image-menu {
+  width: 160px;
+  flex-shrink: 0;
+}
+
+.create-playlist-image-menu .image-action-trigger {
+  width: 100%;
+  cursor: pointer;
+}
+
+.create-playlist-image-menu .create-playlist-cover-wrap {
+  width: 160px;
+  height: 160px;
+  box-sizing: border-box;
+  overflow: hidden;
+  cursor: pointer;
+  border: 1px solid #333;
+  border-radius: 20px;
+  background: #111;
+}
+
+.create-playlist-image-menu .create-playlist-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.create-playlist-image-menu .create-playlist-placeholder {
+  box-sizing: border-box;
+  border: 1px dashed #444;
+  color: #888;
+}
+
+@media (max-width: 500px) {
+  .create-playlist-image-menu {
+    width: min(260px, 70vw);
+  }
+
+  .create-playlist-image-menu .create-playlist-cover-wrap {
+    width: min(260px, 70vw);
+    height: min(260px, 70vw);
+  }
+}
+
+
 /* =========================
    RIGHT SIDE
 ========================= */
