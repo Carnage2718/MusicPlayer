@@ -673,108 +673,161 @@ export function SongsProvider({ children }) {
             }
           )
 
-          audio.load()
+          const loadResult = await new Promise(resolve => {
 
-          debugProgress(
-            session,
-            DEBUG_PROGRESS.PLAYBACK.AUDIO_LOAD,
-            {
-              generation,
+            let finished = false
 
-              loadId: myLoadId,
+            const startedAt = Date.now()
 
-              currentId: id,
-
-              src:
-                audio.src
-                  ? audio.src.split("?")[0]
-                  : null,
-
-              currentSrc:
-                audio.currentSrc
-                  ? audio.currentSrc.split("?")[0]
-                  : null,
-
-              readyState:
-                audio.readyState,
-
-              networkState:
-                audio.networkState,
-
-              paused:
-                audio.paused,
-
-              ended:
-                audio.ended,
-
-              mediaErrorCode:
-                audio.error?.code ?? null,
-
-              mediaErrorMessage:
-                audio.error?.message ?? null
+            const cleanup = () => {
+              audio.removeEventListener("canplay", onCanPlay)
+              audio.removeEventListener("error", onError)
+              audio.removeEventListener("abort", onAbort)
+              clearTimeout(timeoutId)
             }
-          )
 
-          const loadResult = await Promise.race([
-            new Promise(resolve => {
+            const finish = (result) => {
+              if (finished) return
 
-              if (audio.readyState >= 3) {
-                debugProgress(
-                  session,
-                  DEBUG_PROGRESS.PLAYBACK.CANPLAY
-                )
-                resolve("ready")
-                return
+              finished = true
+              cleanup()
+
+              resolve(result)
+            }
+
+            const onCanPlay = () => {
+              finish("canplay")
+            }
+
+            const onError = () => {
+
+              finish("media_error")
+            }
+
+            const onAbort = () => {
+
+              finish("abort")
+            }
+
+            audio.addEventListener("canplay", onCanPlay)
+            audio.addEventListener("error", onError)
+            audio.addEventListener("abort", onAbort)
+
+            const timeoutId = setTimeout(() => {
+
+              finish("timeout")
+
+            }, 15000)
+
+            if (audio.readyState >= 3) {
+              finish("ready")
+              return
+            }
+
+            debugProgress(
+              session,
+              DEBUG_PROGRESS.PLAYBACK.AUDIO_LOAD,
+              {
+                generation,
+                loadId: myLoadId,
+                currentId: id,
+                readyState: audio.readyState,
+                networkState: audio.networkState
               }
+            )
 
-              const handler = () => {
-                audio.removeEventListener("canplay", handler)
-                debugProgress(
-                  session,
-                  DEBUG_PROGRESS.PLAYBACK.CANPLAY
-                )
-                resolve("canplay")
+            audio.load()
+
+          })
+
+          if (
+            cancelled ||
+            myLoadId !== loadSongIdRef.current
+          ) {
+            return
+          }
+
+          if (
+            loadResult !== "ready" &&
+            loadResult !== "canplay"
+          ) {
+
+            const getRanges = range => {
+              try {
+                const result = []
+
+                for (let i = 0; i < range.length; i++) {
+                  result.push({
+                    start: Number(range.start(i).toFixed(2)),
+                    end: Number(range.end(i).toFixed(2))
+                  })
+                }
+
+                return result
+              } catch {
+                return []
               }
+            }
 
-              audio.addEventListener("canplay", handler)
-
-            }),
-
-            new Promise(resolve => {
-              setTimeout(() => {
-                resolve("timeout")
-              }, 5000)
-            })
-          ])
-
-          if (loadResult === "timeout") {
+            const reason =
+              loadResult === "timeout"
+                ? "canplay timeout"
+                : `audio ${loadResult}`
 
             debugError(
               "PLAYBACK",
               DEBUG_ERROR.PLAYBACK.AUDIO,
-              new Error("canplay timeout"),
+              new Error(reason),
               id,
               {
                 generation,
                 loadId: myLoadId,
                 currentId: id,
-                waitResult: "timeout",
+                waitResult: loadResult,
+
                 readyState: audio.readyState,
                 networkState: audio.networkState,
+
                 paused: audio.paused,
-                mediaErrorCode:
-                  audio.error?.code ?? null,
-                mediaErrorMessage:
-                  audio.error?.message ?? null
+                ended: audio.ended,
+
+                currentTime: Number.isFinite(audio.currentTime)
+                  ? Number(audio.currentTime.toFixed(2))
+                  : null,
+
+                duration: Number.isFinite(audio.duration)
+                  ? Number(audio.duration.toFixed(2))
+                  : null,
+
+                buffered: getRanges(audio.buffered),
+                seekable: getRanges(audio.seekable),
+
+                src: audio.src
+                  ? audio.src.split("?")[0]
+                  : null,
+
+                currentSrc: audio.currentSrc
+                  ? audio.currentSrc.split("?")[0]
+                  : null,
+
+                mediaErrorCode: audio.error?.code ?? null,
+                mediaErrorMessage: audio.error?.message ?? null
               },
               session,
               audio
             )
 
+            replaceWithComplete(
+              session,
+              DEBUG_PROGRESS.PLAYBACK.COMPLETE
+            )
+
             setIsPlaying(false)
             return
-
+            
           }
+
+          
   
         }
 
@@ -1454,6 +1507,38 @@ export function SongsProvider({ children }) {
       )
     }
 
+    const onProgress = () => {
+
+      const session = getSession()
+
+      const ranges = []
+
+      try {
+        for (let i = 0; i < audio.buffered.length; i++) {
+          ranges.push({
+            start: Number(audio.buffered.start(i).toFixed(2)),
+            end: Number(audio.buffered.end(i).toFixed(2))
+          })
+        }
+      } catch {}
+
+      debugProgress(
+        session,
+        DEBUG_PROGRESS.PLAYBACK.PROGRESS,
+        {
+          readyState: audio.readyState,
+          networkState: audio.networkState,
+          buffered: ranges,
+          currentTime: Number.isFinite(audio.currentTime)
+            ? Number(audio.currentTime.toFixed(2))
+            : null,
+          duration: Number.isFinite(audio.duration)
+            ? Number(audio.duration.toFixed(2))
+            : null
+        }
+      )
+    }
+
 
     const onSuspend = () => {
 
@@ -1629,6 +1714,11 @@ export function SongsProvider({ children }) {
     )
 
     audio.addEventListener(
+      "progress",
+      onProgress
+    )
+
+    audio.addEventListener(
       "suspend",
       onSuspend
     )
@@ -1719,6 +1809,11 @@ export function SongsProvider({ children }) {
       audio.removeEventListener(
         "stalled",
         onStalled
+      )
+
+      audio.removeEventListener(
+        "progress",
+        onProgress
       )
 
       audio.removeEventListener(
