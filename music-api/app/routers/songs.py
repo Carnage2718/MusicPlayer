@@ -192,6 +192,7 @@ def get_songs_by_release_year():
                 s.id,
                 s.title,
                 s.release_at,
+                s.song_type,
 
                 STRING_AGG(
                     DISTINCT
@@ -235,12 +236,15 @@ def get_songs_by_release_year():
             LEFT JOIN artists a
                 ON a.id = sa.artist_id
 
-            WHERE s.release_at IS NOT NULL
+            WHERE
+                s.release_at IS NOT NULL
+                AND s.song_type < 10
 
             GROUP BY
                 s.id,
                 s.title,
                 s.release_at,
+                s.song_type,
                 s.cover_url,
                 s.stream_url
 
@@ -257,7 +261,6 @@ def get_songs_by_release_year():
         for row in rows:
 
             release_at = row[2]
-
             year = release_at.year
 
             # 1900～2019：10年単位
@@ -286,11 +289,12 @@ def get_songs_by_release_year():
                 "id": row[0],
                 "title": row[1],
                 "release_at": release_at,
-                "main": row[3],
-                "ft": row[4],
-                "artists": row[5],
-                "image": build_cover_url(row[6]),
-                "url": row[7]
+                "song_type": row[3],
+                "main": row[4],
+                "ft": row[5],
+                "artists": row[6],
+                "image": build_cover_url(row[7]),
+                "url": row[8]
             })
 
         return list(grouped.values())

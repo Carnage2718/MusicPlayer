@@ -1085,6 +1085,7 @@ def queue_from_release_year(
             WHERE
                 release_at >= %s
                 AND release_at < %s
+                AND song_type < 10
             ORDER BY
                 release_at ASC,
                 LOWER(title) ASC
