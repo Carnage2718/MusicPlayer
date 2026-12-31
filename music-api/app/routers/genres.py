@@ -15,9 +15,15 @@ def get_genres():
     cur = conn.cursor()
 
     cur.execute("""
-        SELECT id, name
-        FROM genres
-        ORDER BY name ASC
+        SELECT
+            g.id,
+            g.name,
+            COUNT(DISTINCT sg.song_id) AS song_count
+        FROM genres g
+        LEFT JOIN song_genres sg 
+            ON g.id = sg.genre_id
+        GROUP BY g.id, g.name
+        ORDER BY g.name ASC
     """)
 
     rows = cur.fetchall()
@@ -28,7 +34,8 @@ def get_genres():
     return [
         {
             "id": r[0],
-            "name": r[1]
+            "name": r[1],
+            "song_count": r[2]
         }
         for r in rows
     ]

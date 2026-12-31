@@ -1,0 +1,306 @@
+
+/* =========================
+   YEAR LIST
+========================= */
+
+.year-list {
+
+    width: 100%;
+
+    display: flex;
+    flex-direction: column;
+
+    gap: 10px;
+
+    margin-top: 20px;
+
+    padding: 0 20px 120px 20px;
+
+}
+
+
+/* =========================
+   YEAR GROUP
+========================= */
+
+.year-group {
+
+    display: flex;
+    flex-direction: column;
+
+    gap: 10px;
+
+    margin-bottom: 20px;
+
+}
+
+
+/* =========================
+   YEAR HEADER
+========================= */
+
+.year-header {
+
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    width: 100%;
+
+    padding: 8px 0;
+
+    border-bottom: 1px solid #292929;
+
+    scroll-margin-top: calc(
+        var(--header-height) + 10px
+    );
+
+}
+
+.year-header h2 {
+
+    margin: 0;
+
+    font-size: 20px;
+    font-weight: 700;
+
+    color: white;
+
+}
+
+
+/* =========================
+   YEAR ACTIONS
+========================= */
+
+.year-actions {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 10px;
+
+}
+
+
+/* =========================
+   PLAY
+========================= */
+
+.year-action {
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    width: 38px;
+    height: 38px;
+
+    border: none;
+    border-radius: 50%;
+
+    background: transparent;
+
+    color: white;
+
+    cursor: pointer;
+
+    transition: .2s;
+
+}
+
+.year-action:hover {
+
+    background: rgba(255,255,255,0.1);
+
+    color: #1db954;
+
+}
+
+.year-action:active {
+
+    transform: scale(.92);
+
+}
+
+.year-action:disabled {
+
+    opacity: .4;
+
+    cursor: not-allowed;
+
+}
+
+
+/* =========================
+   SONG LIST
+========================= */
+
+.year-songs {
+
+    width: 100%;
+
+    display: flex;
+    flex-direction: column;
+
+    gap: 10px;
+
+}
+
+.year-song {
+
+    width: 100%;
+
+    padding: 0;
+
+}
+
+.year-song:hover {
+
+    background: rgba(255,255,255,0.06);
+
+}
+
+
+/* =========================
+   SONG COUNT
+========================= */
+
+.year-count {
+
+    text-align: right;
+
+    padding: 16px 10px;
+
+    margin-top: 4px;
+
+    color: #aaa;
+
+    font-size: 12px;
+
+    opacity: .8;
+
+}
+
+
+/* =========================
+   LOADING
+========================= */
+
+.year-loading {
+
+    padding: 40px;
+
+    text-align: center;
+
+    color: #888;
+
+}
+
+
+/* =========================
+   ERROR
+========================= */
+
+.year-error {
+
+    color: #ff6b6b;
+
+    text-align: center;
+
+    padding: 20px;
+
+}
+
+
+/* =========================
+   EMPTY
+========================= */
+
+.year-empty {
+
+    text-align: center;
+
+    padding: 40px;
+
+    color: #888;
+
+}
+
+
+/* =========================
+   SCREEN
+========================= */
+
+.year-screen {
+
+    width: 100%;
+
+    padding-bottom: 120px;
+
+}
+
+
+/* =========================
+   YEAR BAR
+========================= */
+
+.year-bar {
+
+    position: fixed;
+
+    right: 6px;
+
+    top: var(--header-height);
+    bottom: 120px;
+
+    display: flex;
+    flex-direction: column;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    font-size: 10px;
+
+    color: #888;
+
+    user-select: none;
+
+    z-index: 20;
+
+}
+
+
+/* =========================
+   YEAR INDEX
+========================= */
+
+.year-index {
+
+    padding: 2px 3px;
+
+    line-height: 1;
+
+    cursor: pointer;
+
+    transition: .15s;
+
+}
+
+.year-index:hover {
+
+    color: #1db954;
+
+    transform: scale(1.15);
+
+}
+
+.year-index:active {
+
+    color: #1db954;
+
+}

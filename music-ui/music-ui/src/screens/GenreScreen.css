@@ -1,160 +1,213 @@
-.genres-screen{
-  min-height:100vh;
-  padding-bottom:120px;
-  background: #0a0a0a;
-  position: relative;
+
+.genres-screen {
+  width: 100%;
+  min-height: 100%;
+  padding-bottom: 120px;
+  box-sizing: border-box;
 }
 
-/* 共通グロー */
-.genres-screen::before{
-  content:"";
-  position:absolute;
-  inset:0;
-  opacity:0.25;
-  pointer-events:none;
+/* =========================
+   GENRE GRID
+========================= */
+
+.genres-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 12px;
+  padding: 16px;
 }
 
-
-
-/* ================= GENRE LIST ================= */
-
-.genres-list{
-  display:flex;
-  gap:10px;
-  overflow-x:auto;
-  padding:10px 16px;
-  scrollbar-width:none;
-  -ms-overflow-style:none;
+.genre-card {
+  min-width: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.genres-list::-webkit-scrollbar{
-  display:none;
+.genre-card-icon {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  background: linear-gradient(
+    145deg,
+    #34343d,
+    #1b1b22
+  );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #b9b9c8;
 }
 
-.genres-chip{
-  padding:6px 14px;
-  border-radius:20px;
-  background:#2a2a2a;
-  cursor:pointer;
-  white-space:nowrap;
+.genre-card-info {
+  min-width: 0;
 }
 
-.genres-chip.active{
-  background:#1db954;
-  color:#000;
+.genre-card-name {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-/* ================= CONTROLS ================= */
-
-.genres-controls{
-  display:flex;
-  gap:10px;
-  padding:10px 16px;
+.genre-card-count {
+  font-size: 11px;
+  color: #999;
+  margin-top: 3px;
 }
 
-.genres-play{
-  background:#1db954;
-  border:none;
-  padding:10px 18px;
-  border-radius:20px;
+/* =========================
+   DETAIL HEADER
+========================= */
+
+.genre-detail-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
 }
 
-.genres-shuffle{
-  background:#2a2a2a;
-  color: gray;
-  border:none;
-  padding:10px 18px;
-  border-radius:20px;
+.genre-back {
+  border: none;
+  background: none;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  cursor: pointer;
 }
 
-.genres-shuffle.active{
-  background:#1db954;
-  color:#000;
+.genre-detail-title {
+  font-size: 17px;
+  font-weight: 600;
 }
 
-/* ================= SONG LIST ================= */
+/* =========================
+   GENRE INFO
+========================= */
 
-.genres-list-wrap{
-  display:flex;
-  flex-direction:column;
-  gap:10px;
-  padding:0 20px;
+.genre-detail-info {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 16px;
 }
 
-.genres-letter{
-  margin-top:20px;
-  font-weight:700;
+.genre-detail-icon {
+  width: 112px;
+  height: 112px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: linear-gradient(
+    145deg,
+    #34343d,
+    #1b1b22
+  );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #c4c4d0;
 }
 
-/* ================= ALPHABET ================= */
-
-.genres-alphabet-bar{
-  position:fixed;
-  right:6px;
-  top:80px;
-  bottom:120px;
-  display:flex;
-  flex-direction:column;
-  justify-content:space-between;
-  font-size:10px;
+.genre-detail-meta {
+  min-width: 0;
 }
 
-.genres-alphabet-letter{
-  cursor:pointer;
-  color:#888;
+.genre-detail-name {
+  font-size: 24px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
-.genres-alphabet-letter:hover{
-  color:#1db954;
+.genre-detail-count {
+  color: #999;
+  font-size: 13px;
+  margin-top: 6px;
 }
 
-/* ================= BACKGROUND ================= */
+/* =========================
+   CONTROLS
+========================= */
 
-.genres-bg-chill{
-  background:linear-gradient(#1e1e2f,#000);
+.genres-controls {
+  display: flex;
+  gap: 12px;
+  padding: 10px 16px 18px;
 }
 
-.genres-bg-energy{
-  background:linear-gradient(#ff5f6d,#000);
+.genres-play,
+.genres-shuffle {
+  height: 42px;
+  padding: 0 20px;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid #555;
+  background: transparent;
+  color: inherit;
 }
 
-.genres-bg-emotional{
-  background:linear-gradient(#3a1c71,#000);
+.genres-play {
+  background: white;
+  color: black;
+  border-color: white;
 }
 
-.genres-bg-happy{
-  background:linear-gradient(#f7971e,#000);
+.genres-shuffle.active {
+  border-color: #aaa;
+  background: rgba(255,255,255,.12);
 }
 
-.genres-bg-dark{
-  background:linear-gradient(#000,#111);
+.genres-play:disabled {
+  opacity: .4;
+  cursor: not-allowed;
 }
 
-.genres-bg-latin{
-  background:linear-gradient(#ff9966,#000);
+/* =========================
+   SONGS
+========================= */
+
+.genre-detail-songs {
+  padding: 0 12px;
 }
 
-.genres-bg-blue{
-  background:linear-gradient(#2193b0,#000);
+.genres-loading,
+.genres-empty {
+  padding: 32px 16px;
+  text-align: center;
+  color: #999;
 }
 
-.genres-bg-christmas{
-  background:linear-gradient(#0f9b0f,#000);
-}
+/* =========================
+   SMALL SCREEN
+========================= */
 
-/* genreごと */
-.genres-bg-chill::before{
-  background:radial-gradient(circle at 20% 20%, #4facfe, transparent);
-}
+@media (max-width: 360px) {
 
-.genres-bg-energy::before{
-  background:radial-gradient(circle at 80% 20%, #ff3d3d, transparent);
-}
+  .genres-grid {
+    gap: 14px 9px;
+    padding: 12px;
+  }
 
-.genres-bg-emotional::before{
-  background:radial-gradient(circle at 50% 30%, #a18cd1, transparent);
-}
+  .genre-card-name {
+    font-size: 12px;
+  }
 
-.genres-bg-dark::before{
-  background:radial-gradient(circle at 50% 50%, #222, transparent);
+  .genre-detail-icon {
+    width: 90px;
+    height: 90px;
+  }
+
+  .genre-detail-name {
+    font-size: 20px;
+  }
+
 }

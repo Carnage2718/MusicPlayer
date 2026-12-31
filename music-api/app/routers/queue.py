@@ -1055,6 +1055,136 @@ def queue_from_genre(
         cur.close()
         conn.close()
         
+
+@router.post("/from_release_year")
+def queue_from_release_year(
+    start_year: int = Query(...),
+    end_year: int = Query(...),
+    shuffle: bool = False,
+    user=Depends(get_current_user)
+):
+
+    conn = get_connection()
+    cur = conn.cursor()
+
+    try:
+
+        if start_year > end_year:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid year range"
+            )
+
+        # =========================
+        # SONG IDS
+        # =========================
+
+        cur.execute("""
+            SELECT id
+            FROM songs
+            WHERE
+                release_at >= %s
+                AND release_at < %s
+            ORDER BY
+                release_at ASC,
+                LOWER(title) ASC
+        """, (
+            f"{start_year}-01-01",
+            f"{end_year + 1}-01-01"
+        ))
+
+        song_ids = [
+            r[0] for r in cur.fetchall()
+        ]
+
+        if not song_ids:
+            return {
+                "current": None,
+                "queue": []
+            }
+
+        original_order = song_ids.copy()
+
+        # =========================
+        # SHUFFLE
+        # =========================
+
+        if shuffle:
+            random.shuffle(song_ids)
+
+        # =========================
+        # QUEUE CONTEXT
+        # =========================
+
+        save_queue_context(
+            cur,
+            user,
+            source_type="release_year",
+            source_id=start_year,
+            track_ids=song_ids,
+            original_order=original_order,
+            shuffle_mode=shuffle
+        )
+
+        # =========================
+        # QUEUE RESET
+        # =========================
+
+        cur.execute("""
+            DELETE FROM playback_queue
+            WHERE user_id=%s
+        """, (user,))
+
+        cur.executemany("""
+            INSERT INTO playback_queue
+            (
+                user_id,
+                song_id,
+                position
+            )
+            VALUES (%s, %s, %s)
+        """, [
+            (user, sid, i)
+            for i, sid in enumerate(song_ids)
+        ])
+
+        # =========================
+        # CURRENT INDEX
+        # =========================
+
+        cur.execute("""
+            UPDATE playback_state
+            SET current_index = 0
+            WHERE user_id=%s
+        """, (user,))
+
+        conn.commit()
+
+        return {
+            "current": song_ids[0],
+            "queue": song_ids[1:]
+        }
+
+    except HTTPException:
+        conn.rollback()
+        raise
+
+    except Exception as e:
+
+        conn.rollback()
+
+        print("FROM_RELEASE_YEAR ERROR:", e)
+
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to create release year queue"
+        )
+
+    finally:
+
+        cur.close()
+        conn.close()
+
 # =========================
 # shuffle（現在queue）
 # =========================

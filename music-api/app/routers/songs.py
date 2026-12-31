@@ -179,6 +179,127 @@ def get_genres():
         for r in rows
     ]
 
+@router.get("/by_release_year")
+def get_songs_by_release_year():
+
+    conn = get_connection()
+    cur = conn.cursor()
+
+    try:
+
+        cur.execute("""
+            SELECT
+                s.id,
+                s.title,
+                s.release_at,
+
+                STRING_AGG(
+                    DISTINCT
+                    CASE
+                        WHEN sa.role = 'main'
+                        THEN a.name
+                    END,
+                    ', '
+                ) AS main,
+
+                STRING_AGG(
+                    DISTINCT
+                    CASE
+                        WHEN sa.role = 'featuring'
+                        THEN a.name
+                    END,
+                    ', '
+                ) AS ft,
+
+                COALESCE(
+                    JSON_AGG(
+                        DISTINCT JSONB_BUILD_OBJECT(
+                            'id', a.id,
+                            'name', a.name,
+                            'role', sa.role
+                        )
+                    ) FILTER (
+                        WHERE a.id IS NOT NULL
+                    ),
+                    '[]'
+                ) AS artists,
+
+                s.cover_url,
+                s.stream_url
+
+            FROM songs s
+
+            LEFT JOIN song_artists sa
+                ON sa.song_id = s.id
+
+            LEFT JOIN artists a
+                ON a.id = sa.artist_id
+
+            WHERE s.release_at IS NOT NULL
+
+            GROUP BY
+                s.id,
+                s.title,
+                s.release_at,
+                s.cover_url,
+                s.stream_url
+
+            ORDER BY
+                s.release_at ASC,
+                LOWER(s.title) ASC
+
+        """)
+
+        rows = cur.fetchall()
+
+        grouped = {}
+
+        for row in rows:
+
+            release_at = row[2]
+
+            year = release_at.year
+
+            # 1900～2019：10年単位
+            # 2020以降：1年単位
+
+            if year < 2020:
+                group_year = (year // 10) * 10
+                label = f"{group_year}s"
+            else:
+                group_year = year
+                label = str(year)
+
+            if label not in grouped:
+                grouped[label] = {
+                    "label": label,
+                    "start_year": group_year,
+                    "end_year": (
+                        group_year + 9
+                        if year < 2020
+                        else group_year
+                    ),
+                    "songs": []
+                }
+
+            grouped[label]["songs"].append({
+                "id": row[0],
+                "title": row[1],
+                "release_at": release_at,
+                "main": row[3],
+                "ft": row[4],
+                "artists": row[5],
+                "image": build_cover_url(row[6]),
+                "url": row[7]
+            })
+
+        return list(grouped.values())
+
+    finally:
+
+        cur.close()
+        conn.close()
+
 @router.get("/{song_id}")
 def get_song_detail(song_id: int):
     conn = get_connection()

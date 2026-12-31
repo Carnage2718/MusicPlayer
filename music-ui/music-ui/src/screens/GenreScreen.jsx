@@ -1,246 +1,361 @@
-import { useEffect, useState, useRef } from "react"
-import { Play, Shuffle } from "lucide-react"
+
+import { useEffect, useState } from "react"
+import { Music2, Play, Shuffle, ChevronLeft } from "lucide-react"
+
 import API_BASE, { authfetch } from "../api"
-import SongCard from "../components/SongCard"
 import AppHeader from "../components/AppHeader"
+import SongCard from "../components/SongCard"
 import { useSongs } from "../context/SongsContext"
 
 import "./GenreScreen.css"
 
 export default function GenreScreen({
-  onSelectSong, 
+  onSelectSong,
   onOpenArtist
-}){
+}) {
 
-  const [genres,setGenres] = useState([])
-  const [selected,setSelected] = useState(null)
-  const [songs,setSongs] = useState([])
+  const [genres, setGenres] = useState([])
+  const [selected, setSelected] = useState(null)
+  const [songs, setSongs] = useState([])
 
-  const [isShuffle, setIsShuffle] = useState(true)
+  const [loadingGenres, setLoadingGenres] = useState(true)
+  const [loadingSongs, setLoadingSongs] = useState(false)
+
+  const [isShuffle, setIsShuffle] = useState(false)
   const [isCreatingQueue, setIsCreatingQueue] = useState(false)
 
-  const letterRefs = useRef({})
-
-  // 🔥 追加
-  const { playFrom  } = useSongs()
+  const { playFrom } = useSongs()
 
   /* =========================
      LOAD GENRES
   ========================= */
 
-  useEffect(()=>{
-    const load = async()=>{
-      const res = await authfetch(`/genres`)
-      const data = await res.json()
+  useEffect(() => {
 
-      setGenres(data)
+    const load = async () => {
 
-      if(data.length > 0){
-        setSelected(data[0].id)
+      try {
+
+        const res = await authfetch("/genres")
+
+        if (!res.ok) {
+          throw new Error("Failed to load genres")
+        }
+
+        const data = await res.json()
+
+        setGenres(data || [])
+
+      } catch (err) {
+
+        console.error("GENRE LOAD ERROR:", err)
+
+      } finally {
+
+        setLoadingGenres(false)
+
       }
+
     }
 
     load()
-  },[])
+
+  }, [])
 
   /* =========================
-     LOAD SONGS
+     LOAD GENRE SONGS
   ========================= */
 
-  useEffect(()=>{
-    if(!selected) return
+  useEffect(() => {
 
-    const load = async()=>{
-      const res = await authfetch(
-        `/genres/${selected}/songs`
-      )
+    if (!selected?.id) return
 
-      const data = await res.json()
+    let cancelled = false
 
-      setSongs(data)
+    const load = async () => {
+
+      setLoadingSongs(true)
+      setSongs([])
+
+      try {
+
+        const res = await authfetch(
+          `/genres/${selected.id}/songs`
+        )
+
+        if (!res.ok) {
+          throw new Error("Failed to load genre songs")
+        }
+
+        const data = await res.json()
+
+        if (!cancelled) {
+          setSongs(data || [])
+        }
+
+      } catch (err) {
+
+        console.error("GENRE SONG LOAD ERROR:", err)
+
+      } finally {
+
+        if (!cancelled) {
+          setLoadingSongs(false)
+        }
+
+      }
+
     }
 
     load()
-  },[selected])
 
-  /* =========================
-     GROUP
-  ========================= */
-
-  const grouped = {}
-
-  songs.forEach(s=>{
-
-    const first = s.title?.[0]?.toUpperCase()
-
-    const letter =
-      /^[A-Z]$/.test(first)
-        ? first
-        : "#"
-
-    if(!grouped[letter]){
-      grouped[letter] = []
+    return () => {
+      cancelled = true
     }
 
-    grouped[letter].push(s)
-  })
+  }, [selected?.id])
 
-  const alphabet = Object.keys(grouped).sort()
+  /* =========================
+     SELECT GENRE
+  ========================= */
 
-  const jump = (l)=>{
-    const el = letterRefs.current[l]
+  const openGenre = (genre) => {
 
-    if(!el) return
+    setSongs([])
+    setSelected(genre)
+    setIsShuffle(false)
 
-    window.scrollTo({
-      top: el.offsetTop - 80,
-      behavior:"smooth"
-    })
+  }
+
+  const backToGenres = () => {
+
+    setSelected(null)
+    setSongs([])
+
   }
 
   /* =========================
      PLAY
   ========================= */
 
-  const playGenre = async()=>{
+  const playGenre = async () => {
 
-    if(isCreatingQueue || !selected){
+    if (
+      isCreatingQueue ||
+      !selected ||
+      songs.length === 0
+    ) {
       return
     }
 
     setIsCreatingQueue(true)
 
-    try{
+    try {
 
       await playFrom(
-        `${API_BASE}/queue/from_genre/${selected}?shuffle=${isShuffle}`,
+        `${API_BASE}/queue/from_genre/${selected.id}?shuffle=${isShuffle}`
       )
 
       window.dispatchEvent(
         new Event("queueUpdated")
       )
 
-    }catch(err){
+    } catch (err) {
 
       console.error("GENRE PLAY ERROR:", err)
 
-    }finally{
+    } finally {
 
       setIsCreatingQueue(false)
+
     }
+
   }
 
   /* =========================
-     BG
+     GENRE LIST
   ========================= */
 
-  const getBgClass = ()=>{
-    return `genres-bg-${selected}`
-  }
+  if (!selected) {
 
-  const toggleShuffle = () => {
-    setIsShuffle(prev => !prev)
-  }
+    return (
 
-  return(
-    <div className={`genres-screen ${getBgClass()}`}>
+      <div className="genres-screen">
 
-      <AppHeader title="Genres"/>
+        <AppHeader title="Genres" />
 
-      {/* GENRES */}
-      <div className="genres-list">
+        {loadingGenres ? (
 
-        {genres.map(g=>(
-          <div
-            key={g.id}
-            className={`genres-chip ${
-              selected === g.id
-                ? "active"
-                : ""
-            }`}
-            onClick={()=>setSelected(g.id)}
-          >
-            {g.name}
+          <div className="genres-loading">
+            Loading...
           </div>
-        ))}
+
+        ) : genres.length === 0 ? (
+
+          <div className="genres-empty">
+            No genres
+          </div>
+
+        ) : (
+
+          <div className="genres-grid">
+
+            {genres.map(genre => (
+
+              <div
+                key={genre.id}
+                className="genre-card"
+                onClick={() => openGenre(genre)}
+              >
+
+                <div className="genre-card-icon">
+                  <Music2 size={34} />
+                </div>
+
+                <div className="genre-card-info">
+
+                  <div className="genre-card-name">
+                    {genre.name}
+                  </div>
+
+                  <div className="genre-card-count">
+                    {genre.song_count} songs
+                  </div>
+
+                </div>
+
+              </div>
+
+            ))}
+
+          </div>
+
+        )}
+
+      </div>
+
+    )
+
+  }
+
+  /* =========================
+     GENRE DETAIL
+  ========================= */
+
+  return (
+
+    <div className="genres-screen genre-detail-screen">
+
+      <div className="genre-detail-header">
+
+        <button
+          className="genre-back"
+          onClick={backToGenres}
+        >
+          <ChevronLeft size={23} />
+        </button>
+
+        <div className="genre-detail-title">
+          {selected.name}
+        </div>
+
+      </div>
+
+      {/* GENRE INFO */}
+
+      <div className="genre-detail-info">
+
+        <div className="genre-detail-icon">
+          <Music2 size={48} />
+        </div>
+
+        <div className="genre-detail-meta">
+
+          <div className="genre-detail-name">
+            {selected.name}
+          </div>
+
+          <div className="genre-detail-count">
+            {selected.song_count} songs
+          </div>
+
+        </div>
 
       </div>
 
       {/* CONTROLS */}
+
       <div className="genres-controls">
 
         <button
           className="genres-play"
           onClick={playGenre}
+          disabled={
+            isCreatingQueue ||
+            loadingSongs ||
+            songs.length === 0
+          }
         >
-          <Play size={18}/>
-          Play
+          <Play size={18} />
+          {isCreatingQueue ? "Loading..." : "Play"}
         </button>
 
         <button
-          className={`genres-shuffle ${isShuffle ? "active" : ""}`}
-          onClick={toggleShuffle}
+          className={`genres-shuffle ${
+            isShuffle ? "active" : ""
+          }`}
+          onClick={() => setIsShuffle(prev => !prev)}
         >
-          <Shuffle size={18}/>
+          <Shuffle size={18} />
           Shuffle
         </button>
 
       </div>
 
       {/* SONGS */}
-      <div className="genres-list-wrap">
 
-        {alphabet.map(letter=>(
+      <div className="genre-detail-songs">
 
-          <div
-            key={letter}
-            ref={el=>{
-              letterRefs.current[letter] = el
-            }}
-          >
+        {loadingSongs ? (
 
-            <div className="genres-letter">
-              {letter}
-            </div>
-
-            {grouped[letter].map(song=>(
-              <SongCard
-                key={song.song_id}
-                song={{
-                  id: song.song_id,
-                  title: song.title,
-                  main: song.main,
-                  ft: song.ft,
-                  artists: song.artists,
-                  artist_id: song.artist_id,
-                  image: song.cover_url,
-                  url: song.url
-                }}
-                onSelectSong={onSelectSong}
-                onOpenArtist={onOpenArtist}
-              />
-            ))}
-
+          <div className="genres-loading">
+            Loading...
           </div>
-        ))}
 
-      </div>
+        ) : songs.length === 0 ? (
 
-      {/* ALPHABET */}
-      <div className="genres-alphabet-bar">
-
-        {alphabet.map(l=>(
-          <div
-            key={l}
-            className="genres-alphabet-letter"
-            onClick={()=>jump(l)}
-          >
-            {l}
+          <div className="genres-empty">
+            No songs
           </div>
-        ))}
+
+        ) : (
+
+          songs.map(song => (
+
+            <SongCard
+              key={song.song_id}
+              song={{
+                id: song.song_id,
+                title: song.title,
+                main: song.main,
+                ft: song.ft,
+                artists: song.artists,
+                artist_id: song.artist_id,
+                image: song.cover_url,
+                url: song.url
+              }}
+              onSelectSong={onSelectSong}
+              onOpenArtist={onOpenArtist}
+            />
+
+          ))
+
+        )}
 
       </div>
 
     </div>
+
   )
+
 }

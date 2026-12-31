@@ -22,6 +22,7 @@ import CreateAlbumScreen from "./screens/CreateAlbumScreen"
 import GenreScreen from "./screens/GenreScreen"
 import LoginScreen from "./screens/LoginScreen"
 import DebugLogScreen from "./screens/DebugLogScreen"
+import YearScreen from "./screens/YearScreen"
 
 import MiniPlayer from "./components/MiniPlayer"
 import BottomNav from "./components/BottomNav"
@@ -236,6 +237,15 @@ function AppContent() {
           />
         )
 
+      case "year":
+        
+        return(
+          <YearScreen
+            onSelectSong={playSong}
+            onOpenArtist={openArtist}
+          />
+        )
+
       default:
 
         return(
@@ -244,6 +254,7 @@ function AppContent() {
             openAlbum={openAlbum}
             openArtist={openArtist}
             onOpenDebug={()=>setCurrentScreen("debug")}
+            onOpenYear={()=>setCurrentScreen("year")}
           />
         )
 

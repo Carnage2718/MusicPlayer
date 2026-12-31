@@ -11,7 +11,8 @@ export default function HomeScreen({
   onSelectSong,
   openArtist,
   openAlbum,
-  onOpenDebug
+  onOpenDebug,
+  onOpenYear
 }) {
 
   const { playFrom, homeData, setHomeData } = useSongs()
@@ -181,17 +182,38 @@ export default function HomeScreen({
       <div className="bottom-countermeasure">
 
         {/* HERO */}
-        <div className="hero-row">
-
-          <div className="hero-card hero-main">
+        <div className="hero-row">          
+          <div
+            className="hero-card hero-main"
+            onClick={onOpenYear}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault()
+                onOpenYear()
+              }
+            }}
+          >
 
             <div className="hero-text">
-              <div className="hero-tag">FEATURED</div>
-              <div className="hero-title">Your Daily Mix</div>
-              <div className="hero-desc">Trending tracks for you</div>
+
+              <div className="hero-tag">
+                EXPLORE
+              </div>
+
+              <div className="hero-title">
+                Music Through Time
+              </div>
+
+              <div className="hero-desc">
+                Discover songs by decade and year
+              </div>
+
             </div>
 
           </div>
+
 
           <div className="shuffle-card" onClick={HomeEvent}>
 
